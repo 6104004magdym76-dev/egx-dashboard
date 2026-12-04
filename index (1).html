@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة العوامل الخارجية للبورصة المصرية</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14212e;--mute:#6b7885;--line:#d9e0e6;--up:#0b8a5c;--dn:#c6372c;--flat:#6b7885;--accent:#1d4e7a}
+@media (prefers-color-scheme:dark){:root{--bg:#121a22;--card:#1a242e;--ink:#e8eef3;--mute:#93a1ae;--line:#2b3947;--up:#35c28c;--dn:#ff6b5e;--accent:#7fb2e0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;line-height:1.6}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:1.5rem;margin:0;font-weight:700}
+.sub{color:var(--mute);font-size:.85rem}
+.btn{font:inherit;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+/* main lead: the verdict strip */
+.gap{background:var(--card);border:1px solid var(--line);border-inline-start:6px solid var(--accent);border-radius:4px;padding:16px 18px;margin-bottom:18px;display:grid;grid-template-columns:1fr auto;gap:8px 20px;align-items:center}
+.gap h2{margin:0;font-size:1rem}
+.gap .big{font-size:2rem;font-weight:700;direction:ltr;text-align:left}
+.gap p{margin:0;color:var(--mute);font-size:.85rem;grid-column:1/-1}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px 16px}
+.card.main{padding:18px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.name{font-weight:500}
+.sym{color:var(--mute);font-size:.75rem;direction:ltr}
+.price{font-size:1.7rem;font-weight:700;direction:ltr;text-align:right;margin-top:4px}
+.main .price{font-size:2.1rem}
+.chg{direction:ltr;text-align:right;font-weight:500}
+.up{color:var(--up)}.dn{color:var(--dn)}.flat{color:var(--flat)}
+.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:.78rem;margin-top:6px}
+.st{display:inline-flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--flat)}
+.open .dot{background:var(--up)}
+svg.sp{width:100%;height:36px;margin-top:8px;display:block}
+h3{font-size:.95rem;margin:26px 0 10px;color:var(--mute);font-weight:500}
+.note{margin-top:28px;color:var(--mute);font-size:.78rem;border-top:1px solid var(--line);padding-top:12px}
+.err{color:var(--dn);font-size:.8rem}
+@media (max-width:520px){.gap{grid-template-columns:1fr}.gap .big{text-align:right}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>العوامل الخارجية المؤثرة على البورصة المصرية</h1>
+    <div class="sub" id="upd">جاري التحميل…</div>
+  </div>
+  <div class="bar">
+    <button class="btn" id="copy">انسخ ملخص للتليجرام</button>
+    <button class="btn ghost" id="refresh">تحديث الآن</button>
+  </div>
+</header>
+
+<section class="gap" aria-live="polite">
+  <h2>فرق سعر الـ GDR عن السهم في مصر (CIB)</h2>
+  <div class="big" id="premium">—</div>
+  <p id="premiumNote">يُحسب: سعر الـ GDR × سعر الدولار ÷ سعر COMI في القاهرة. موجب = الـ GDR أغلى من السهم المحلي.</p>
+</section>
+
+<h3>المؤشر الرئيسي والعوامل الأساسية</h3>
+<div class="grid" id="main"></div>
+<h3>عوامل ثانوية</h3>
+<div class="grid" id="second"></div>
+
+<p class="note">البيانات مجانية ومتأخرة نحو 15 دقيقة، ومصدرها Yahoo Finance. للاطلاع فقط وليست توصية بالشراء أو البيع.</p>
+</div>
+
+<script>
+// ===== إعدادات: غيّر الرابط بعد نشر الـ Worker =====
+const WORKER_URL = "https://egx-proxy.6104004magdym76.workers.dev/";
+const REFRESH_MS = 60000;
+
+// tz: المنطقة الزمنية للسوق، o/c: ساعة الفتح والإغلاق محلياً (بالدقائق من منتصف الليل)
+const MAIN = [
+  {s:"^CASE30", n:"EGX30 المؤشر الرئيسي", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
+  {s:"^DJI", n:"داو جونز", tz:"America/New_York", o:570, c:960, days:[1,2,3,4,5]},
+  {s:"YM=F", n:"عقود الداو الآجلة", fut:true},
+  {s:"CBKD.IL", n:"GDR البنك التجاري الدولي (لندن)", tz:"Europe/London", o:480, c:990, days:[1,2,3,4,5]},
+  {s:"ORAS.AE", n:"أوراسكوم للإنشاءات (دبي)", tz:"Asia/Dubai", o:600, c:900, days:[1,2,3,4,5]},
+];
+const SECOND = [
+  {s:"EGP=X", n:"دولار / جنيه", fut:true, dec:2},
+  {s:"DX-Y.NYB", n:"مؤشر الدولار", fut:true, dec:2},
+  {s:"GC=F", n:"الذهب (أونصة)", fut:true},
+  {s:"BZ=F", n:"خام برنت", fut:true},
+  {s:"^VIX", n:"مؤشر الخوف VIX", fut:true, dec:2},
+];
+const EXTRA = ["COMI.CA"]; // سهم CIB في مصر لحساب الفرق
+
+const fmt=(v,d=2)=>v==null?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+let DATA={};
+
+function isOpen(m){
+  if(m.fut) return null;
+  const p=new Intl.DateTimeFormat("en-US",{timeZone:m.tz,hour:"numeric",minute:"numeric",weekday:"short",hour12:false}).formatToParts(new Date());
+  const g=t=>p.find(x=>x.type===t).value;
+  const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(g("weekday"));
+  const mins=(+g("hour")%24)*60+ +g("minute");
+  return m.days.includes(day)&&mins>=m.o&&mins<m.c;
+}
+
+function spark(arr,up){
+  if(!arr||arr.length<2) return "";
+  const mn=Math.min(...arr),mx=Math.max(...arr),r=mx-mn||1;
+  const pts=arr.map((v,i)=>`${(i/(arr.length-1)*100).toFixed(1)},${(34-(v-mn)/r*32).toFixed(1)}`).join(" ");
+  return `<svg class="sp" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="var(--${up?"up":"dn"})" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${pts}"/></svg>`;
+}
+
+function card(m,main){
+  const d=DATA[m.s];
+  if(!d||d.error) return `<div class="card"><div class="name">${m.n}</div><div class="sym">${m.s}</div><p class="err">تعذر جلب البيانات. راجع الرمز في الإعدادات.</p></div>`;
+  const ch=d.price-d.prev, pc=ch/d.prev*100, cls=ch>0?"up":ch<0?"dn":"flat";
+  const o=isOpen(m);
+  const st=o===null?`<span class="st open"><i class="dot"></i>شبه متواصل</span>`:`<span class="st ${o?"open":""}"><i class="dot"></i>${o?"السوق مفتوح":"السوق مغلق"}</span>`;
+  const t=new Date(d.time*1000).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"});
+  return `<div class="card ${main?"main":""}"><div class="top"><span class="name">${m.n}</span><span class="sym">${m.s}</span></div>
+  <div class="price">${fmt(d.price,m.dec??2)}</div>
+  <div class="chg ${cls}">${ch>0?"▲":ch<0?"▼":"■"} ${fmt(Math.abs(ch),m.dec??2)} (${fmt(Math.abs(pc))}%)</div>
+  ${spark(d.spark,ch>=0)}
+  <div class="meta">${st}<span>آخر سعر ${t}</span></div></div>`;
+}
+
+function premium(){
+  const g=DATA["CBKD.IL"],c=DATA["COMI.CA"],fx=DATA["EGP=X"];
+  const el=document.getElementById("premium"),note=document.getElementById("premiumNote");
+  if(!g||!c||!fx||g.error||c.error||fx.error){el.textContent="—";return null}
+  // الـ GDR قد يُسعّر بالدولار؛ إن كان بالبنس/الجنيه الإسترليني يحتاج تعديل
+  if(g.currency!=="USD"){note.textContent="عملة الـ GDR ("+g.currency+") ليست دولار، عدّل معادلة الحساب في الكود.";el.textContent="—";return null}
+  const p=(g.price*fx.price/c.price-1)*100;
+  el.textContent=(p>0?"+":"")+fmt(p)+"%";
+  el.className="big "+(p>0?"up":p<0?"dn":"flat");
+  return p;
+}
+
+function render(){
+  document.getElementById("main").innerHTML=MAIN.map(m=>card(m,true)).join("");
+  document.getElementById("second").innerHTML=SECOND.map(m=>card(m,false)).join("");
+  premium();
+  document.getElementById("upd").textContent="آخر تحديث: "+new Date().toLocaleTimeString("ar-EG",{timeZone:"Africa/Cairo"})+" بتوقيت القاهرة (الأسعار متأخرة ~15 دقيقة)";
+}
+
+async function load(){
+  const syms=[...MAIN,...SECOND].map(x=>x.s).concat(EXTRA);
+  try{
+    const r=await fetch(WORKER_URL+"?s="+encodeURIComponent(syms.join(",")));
+    DATA=await r.json();
+  }catch(e){
+    document.getElementById("upd").innerHTML='<span class="err">تعذر الاتصال بالـ Worker. تأكد من الرابط في إعدادات الكود.</span>';
+    return;
+  }
+  render();
+}
+
+function summary(){
+  const L=(m)=>{const d=DATA[m.s];if(!d||d.error)return null;const pc=(d.price/d.prev-1)*100;return `${pc>0?"🟢":pc<0?"🔴":"⚪"} ${m.n}: ${fmt(d.price,m.dec??2)} (${pc>0?"+":""}${fmt(pc)}%)`};
+  const p=premium();
+  return ["📊 ملخص العوامل الخارجية للبورصة المصرية",""]
+    .concat(MAIN.map(L).filter(Boolean),[""],SECOND.map(L).filter(Boolean),
+      p==null?[]:["",`فرق GDR CIB عن السهم المحلي: ${p>0?"+":""}${fmt(p)}%`]).join("\n");
+}
+
+document.getElementById("refresh").onclick=load;
+document.getElementById("copy").onclick=async e=>{
+  const b=e.target,old=b.textContent;
+  try{await navigator.clipboard.writeText(summary());b.textContent="تم النسخ";}catch(_){b.textContent="تعذر النسخ";}
+  setTimeout(()=>b.textContent=old,1800);
+};
+load();setInterval(load,REFRESH_MS);
+</script>
+</body>
+</html>
