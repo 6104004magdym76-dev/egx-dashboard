@@ -132,14 +132,14 @@ function spark(arr,up){
 }
 function card(m,main,i){
   const d=DATA[m.s], dec=m.dec??2, base=`card ${main?"main":""} ${FIRST?"enter":""}`, sty=`style="--i:${i}"`;
-  if(!d||d.error) return `<div class="${base}" ${sty}><div class="name">${m.n}</div><div class="sym">${m.s}</div><p class="err">تعذر جلب البيانات حالياً.</p></div>`;
+  if(!d||d.error) return `<div class="${base}" ${sty}><div class="name">${m.n}</div><div class="sym">${m.s}</div><p class="err">تعذر جلب البيانات حالياً.</p>${d&&d.errs?`<p class="err" dir="ltr" style="font-size:.7rem">${d.errs.join(" | ")}</p>`:""}</div>`;
   const hp=d.prev!=null&&d.prev!==0, ch=hp?d.price-d.prev:0, pc=hp?ch/d.prev*100:0, cls=ch>0?"up":ch<0?"dn":"flat";
   const o=isOpen(m);
   const st=o===null?`<span class="st open"><i class="dot"></i>شبه متواصل</span>`:`<span class="st ${o?"open":""}"><i class="dot"></i>${o?"السوق مفتوح":"السوق مغلق"}</span>`;
   const old=(Date.now()/1000-d.time)>3*86400;
   const t=new Date(d.time*1000).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"});
   const lp=LAST[m.s], fl=(lp!=null&&lp!==d.price)?(d.price>lp?"fu":"fd"):"";
-  return `<div class="${base}" ${sty}><div class="top"><span class="name">${m.n}</span><span class="sym">${m.s}</span></div>
+  return `<div class="${base}" ${sty}><div class="top"><span class="name">${m.n}</span><span class="sym">${m.s}${d.src?" · "+({tradingview:"TradingView",google:"Google",yahoo:"Yahoo"}[d.src]||d.src):""}</span></div>
   <div class="price ${fl} ${FIRST?"cu":""}" data-v="${d.price}" data-d="${dec}">${fmt(d.price,dec)}</div>
   <div class="chg ${cls}">${hp?`${ch>0?"▲":ch<0?"▼":"■"} ${fmt(Math.abs(ch),dec)} (${fmt(Math.abs(pc))}%)`:"—"}</div>
   ${spark(d.spark,ch>=0)}
@@ -176,7 +176,8 @@ function render(){
   if(FIRST) countUp();
   Object.keys(DATA).forEach(k=>{if(DATA[k]&&!DATA[k].error)LAST[k]=DATA[k].price});
   FIRST=false;
-  document.getElementById("upd").textContent="آخر تحديث: "+new Date().toLocaleTimeString("ar-EG",{timeZone:"Africa/Cairo"})+" بتوقيت القاهرة (الأسعار متأخرة ~15 دقيقة)";
+  const W=document.getElementById("upd");W.textContent="آخر تحديث: "+new Date().toLocaleTimeString("ar-EG",{timeZone:"Africa/Cairo"})+" بتوقيت القاهرة (الأسعار متأخرة ~15 دقيقة)";
+  if(!DATA._v) W.innerHTML+=' <b class="err">⚠️ الـ Worker على Cloudflare قديم ولم يتم تحديثه، الصق worker.js الجديد واضغط Deploy.</b>';
 }
 async function load(){
   const syms=[...MAIN,...SECOND].map(x=>x.s);
