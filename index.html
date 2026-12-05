@@ -40,6 +40,9 @@ a.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .go{margin-top:8px;font-size:.75rem;color:var(--gold);font-weight:700;opacity:.75;transition:opacity .2s}
 a.card:hover .go{opacity:1}
 .cd{color:var(--mute)}
+.pick{margin:-6px 2px 12px;font-size:.8rem;color:var(--mute)}
+.pick button{font:inherit;font-size:.8rem;margin-inline-start:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.pick button.on{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:700}
 .card.main{padding:18px}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .name{font-weight:500}.sym{color:var(--mute);font-size:.75rem;direction:ltr}
@@ -84,6 +87,7 @@ h3{font-size:.95rem;margin:26px 0 10px;color:var(--mute);font-weight:500}
   </div>
 </header>
 <div class="ttl"><h1>العوامل الخارجية المؤثرة على البورصة المصرية</h1><div class="sub" id="upd">جاري التحميل…</div></div>
+<div class="pick">فتح الشارت على: <button type="button" data-s="inv">Investing.com</button><button type="button" data-s="tv">TradingView</button></div>
 <div class="tick" aria-hidden="true"><div class="track" id="track"></div></div>
 
 <section class="gap" aria-live="polite">
@@ -105,19 +109,20 @@ h3{font-size:.95rem;margin:26px 0 10px;color:var(--mute);font-weight:500}
 const WORKER_URL = "https://egx-proxy.6104004magdym76.workers.dev/";
 const REFRESH_MS = 60000;
 const MAIN = [
-  {s:"^CASE30", tv:"EGX:EGX30", n:"EGX30 المؤشر الرئيسي", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
-  {s:"^DJI", tv:"DJ:DJI", n:"داو جونز", tz:"America/New_York", o:570, c:960, days:[1,2,3,4,5]},
-  {s:"YM=F", tv:"CBOT_MINI:YM1!", n:"عقود الداو الآجلة", fut:true},
-  {s:"CBKD.IL", tv:"LSE:CBKD", n:"GDR البنك التجاري الدولي (لندن)", tz:"Europe/London", o:480, c:990, days:[1,2,3,4,5]},
-  {s:"ORAS.AD", tv:"ADX:ORAS", n:"أوراسكوم للإنشاءات (الإمارات ADX)", tz:"Asia/Dubai", o:600, c:900, days:[1,2,3,4,5]},
-  {s:"COMI.CA", tv:"EGX:COMI", n:"سهم CIB في مصر", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
+  {s:"^CASE30", tv:"EGX:EGX30", inv:"indices/egx30-chart", n:"EGX30 المؤشر الرئيسي", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
+  {s:"^DJI", tv:"DJ:DJI", inv:"indices/us-30-chart", n:"داو جونز", tz:"America/New_York", o:570, c:960, days:[1,2,3,4,5]},
+  {s:"YM=F", tv:"CBOT_MINI:YM1!", inv:"indices/us-30-futures-chart", n:"عقود الداو الآجلة", fut:true},
+  {s:"CBKD.IL", tv:"LSE:CBKD", q:"Commercial International Bank GDR", n:"GDR البنك التجاري الدولي (لندن)", tz:"Europe/London", o:480, c:990, days:[1,2,3,4,5]},
+  {s:"ORAS.AD", tv:"ADX:ORAS", inv:"equities/orascom-construction-plc-chart", n:"أوراسكوم للإنشاءات (الإمارات ADX)", tz:"Asia/Dubai", o:600, c:900, days:[1,2,3,4,5]},
+  {s:"COMI.CA", tv:"EGX:COMI", inv:"equities/com-intl-bk-chart", n:"سهم CIB في مصر", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
 ];
 const SECOND = [
-  {s:"EGP=X", tv:"FX_IDC:USDEGP", n:"دولار / جنيه", fut:true, dec:2},
-  {s:"GC=F", tv:"COMEX:GC1!", n:"الذهب (أونصة)", fut:true},
-  {s:"BZ=F", tv:"ICEEUR:BRN1!", n:"خام برنت", fut:true},
+  {s:"EGP=X", tv:"FX_IDC:USDEGP", inv:"currencies/usd-egp-chart", n:"دولار / جنيه", fut:true, dec:2},
+  {s:"GC=F", tv:"COMEX:GC1!", inv:"commodities/gold-chart", n:"الذهب (أونصة)", fut:true},
+  {s:"BZ=F", tv:"ICEEUR:BRN1!", inv:"commodities/brent-oil-chart", n:"خام برنت", fut:true},
 ];
-const tvUrl=m=>"https://www.tradingview.com/chart/?symbol="+encodeURIComponent(m.tv);
+let SITE="inv";try{SITE=localStorage.getItem("chartSite")||"inv"}catch(_){}
+const chartUrl=m=>SITE==="tv"?"https://www.tradingview.com/chart/?symbol="+encodeURIComponent(m.tv):(m.inv?"https://www.investing.com/"+m.inv:"https://www.investing.com/search/?q="+encodeURIComponent(m.q||m.s));
 const fmt=(v,d=2)=>v==null?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let DATA={},LAST={},FIRST=true;
@@ -138,18 +143,18 @@ function spark(arr,up){
 }
 function card(m,main,i){
   const d=DATA[m.s], dec=m.dec??2, base=`card ${main?"main":""} ${FIRST?"enter":""}`, sty=`style="--i:${i}"`;
-  if(!d||d.error) return `<a class="${base}" ${sty} href="${tvUrl(m)}" target="_blank" rel="noopener" aria-label="افتح شارت ${m.n} على TradingView"><div class="name">${m.n}</div><div class="sym">${m.s}</div><p class="err">تعذر جلب البيانات حالياً.</p>${d&&d.errs?`<p class="err" dir="ltr" style="font-size:.7rem">${d.errs.join(" | ")}</p>`:""}</a>`;
+  if(!d||d.error) return `<a class="${base}" ${sty} href="${chartUrl(m)}" target="_blank" rel="noopener" aria-label="افتح شارت ${m.n}"><div class="name">${m.n}</div><div class="sym">${m.s}</div><p class="err">تعذر جلب البيانات حالياً.</p>${d&&d.errs?`<p class="err" dir="ltr" style="font-size:.7rem">${d.errs.join(" | ")}</p>`:""}</a>`;
   const hp=d.prev!=null&&d.prev!==0, ch=hp?d.price-d.prev:0, pc=hp?ch/d.prev*100:0, cls=ch>0?"up":ch<0?"dn":"flat";
   const o=isOpen(m);
   const st=o===null?`<span class="st open"><i class="dot"></i>شبه متواصل</span>`:`<span class="st ${o?"open":""}"><i class="dot"></i>${o?"السوق مفتوح":"السوق مغلق"}</span>`;
   const old=(Date.now()/1000-d.time)>3*86400;
   const t=new Date(d.time*1000).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"});
   const lp=LAST[m.s], fl=(lp!=null&&lp!==d.price)?(d.price>lp?"fu":"fd"):"";
-  return `<a class="${base}" ${sty} href="${tvUrl(m)}" target="_blank" rel="noopener" aria-label="افتح شارت ${m.n} على TradingView"><div class="top"><span class="name">${m.n}</span><span class="sym">${m.s}${d.src?" · "+({tradingview:"TradingView",google:"Google",yahoo:"Yahoo"}[d.src]||d.src):""}</span></div>
+  return `<a class="${base}" ${sty} href="${chartUrl(m)}" target="_blank" rel="noopener" aria-label="افتح شارت ${m.n}"><div class="top"><span class="name">${m.n}</span><span class="sym">${m.s}${d.src?" · "+({tradingview:"TradingView",google:"Google",yahoo:"Yahoo"}[d.src]||d.src):""}</span></div>
   <div class="price ${fl} ${FIRST?"cu":""}" data-v="${d.price}" data-d="${dec}">${fmt(d.price,dec)}</div>
   <div class="chg ${cls}">${hp?`${ch>0?"▲":ch<0?"▼":"■"} ${fmt(Math.abs(ch),dec)} (${fmt(Math.abs(pc))}%)`:"—"}</div>
   ${spark(d.spark,ch>=0)}
-  <div class="meta">${st}<span class="${old?"dn":""}">${old?"بيانات قديمة · ":""}آخر سعر ${t}</span></div><div class="go">فتح الشارت على TradingView ↗</div></a>`;
+  <div class="meta">${st}<span class="${old?"dn":""}">${old?"بيانات قديمة · ":""}آخر سعر ${t}</span></div><div class="go">فتح الشارت ↗</div></a>`;
 }
 function premium(){
   const g=DATA["CBKD.IL"],c=DATA["COMI.CA"],fx=DATA["EGP=X"];
@@ -197,6 +202,9 @@ async function load(){
   }
   render();
 }
+function markPick(){document.querySelectorAll(".pick button").forEach(b=>b.classList.toggle("on",b.dataset.s===SITE))}
+document.querySelectorAll(".pick button").forEach(b=>b.onclick=()=>{SITE=b.dataset.s;try{localStorage.setItem("chartSite",SITE)}catch(_){}markPick();if(Object.keys(DATA).length)render()});
+markPick();
 let NEXT=Date.now()+REFRESH_MS;
 async function cycle(){NEXT=Date.now()+REFRESH_MS;await load()}
 setInterval(cycle,REFRESH_MS);
