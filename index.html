@@ -82,16 +82,15 @@ const MAIN = [
   {s:"^DJI", n:"داو جونز", tz:"America/New_York", o:570, c:960, days:[1,2,3,4,5]},
   {s:"YM=F", n:"عقود الداو الآجلة", fut:true},
   {s:"CBKD.IL", n:"GDR البنك التجاري الدولي (لندن)", tz:"Europe/London", o:480, c:990, days:[1,2,3,4,5]},
-  {s:"ORAS.AE", n:"أوراسكوم للإنشاءات (دبي)", tz:"Asia/Dubai", o:600, c:900, days:[1,2,3,4,5]},
+  {s:"ORAS.AD", n:"أوراسكوم للإنشاءات (أبوظبي)", tz:"Asia/Dubai", o:600, c:900, days:[1,2,3,4,5]},
+  {s:"COMI.CA", n:"سهم CIB في مصر", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
 ];
 const SECOND = [
   {s:"EGP=X", n:"دولار / جنيه", fut:true, dec:2},
-  {s:"DX-Y.NYB", n:"مؤشر الدولار", fut:true, dec:2},
   {s:"GC=F", n:"الذهب (أونصة)", fut:true},
   {s:"BZ=F", n:"خام برنت", fut:true},
-  {s:"^VIX", n:"مؤشر الخوف VIX", fut:true, dec:2},
 ];
-const EXTRA = ["COMI.CA"]; // سهم CIB في مصر لحساب الفرق
+const EXTRA = [];
 
 const fmt=(v,d=2)=>v==null?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 let DATA={};
@@ -123,13 +122,15 @@ function card(m,main){
   <div class="price">${fmt(d.price,m.dec??2)}</div>
   <div class="chg ${cls}">${ch>0?"▲":ch<0?"▼":"■"} ${fmt(Math.abs(ch),m.dec??2)} (${fmt(Math.abs(pc))}%)</div>
   ${spark(d.spark,ch>=0)}
-  <div class="meta">${st}<span>آخر سعر ${t}</span></div></div>`;
+  <div class="meta">${st}<span class="${(Date.now()/1000-d.time)>3*86400?"dn":""}">${(Date.now()/1000-d.time)>3*86400?"بيانات قديمة · ":""}آخر سعر ${t}</span></div></div>`;
 }
 
 function premium(){
   const g=DATA["CBKD.IL"],c=DATA["COMI.CA"],fx=DATA["EGP=X"];
   const el=document.getElementById("premium"),note=document.getElementById("premiumNote");
   if(!g||!c||!fx||g.error||c.error||fx.error){el.textContent="—";return null}
+  const old=x=>(Date.now()/1000-x.time)>3*86400;
+  if(old(g)||old(c)||old(fx)){el.textContent="—";el.className="big flat";note.textContent="أحد الأسعار قديم (أكثر من 3 أيام) فتم إخفاء الفرق حتى لا يكون مضللاً.";return null}
   // الـ GDR قد يُسعّر بالدولار؛ إن كان بالبنس/الجنيه الإسترليني يحتاج تعديل
   if(g.currency!=="USD"){note.textContent="عملة الـ GDR ("+g.currency+") ليست دولار، عدّل معادلة الحساب في الكود.";el.textContent="—";return null}
   const p=(g.price*fx.price/c.price-1)*100;
