@@ -40,6 +40,12 @@ a.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .go{margin-top:8px;font-size:.75rem;color:var(--gold);font-weight:700;opacity:.75;transition:opacity .2s}
 a.card:hover .go{opacity:1}
 .cd{color:var(--mute)}
+.hl{background:rgba(201,162,75,.16);border-radius:4px;padding:4px 8px;color:var(--ink)!important}
+.gd{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px 16px}
+.gd p{margin:8px 0 0;font-size:.82rem;color:var(--mute);line-height:1.7}
+.gd .tip{color:var(--ink)}
+.chip{font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mute)}
+.chip.pos{color:var(--up);border-color:var(--up)}.chip.neg{color:var(--dn);border-color:var(--dn)}
 .pick{margin:-6px 2px 12px;font-size:.8rem;color:var(--mute)}
 .pick button{font:inherit;font-size:.8rem;margin-inline-start:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .pick button.on{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:700}
@@ -94,6 +100,9 @@ h3{font-size:.95rem;margin:26px 0 10px;color:var(--mute);font-weight:500}
   <h2>فرق سعر الـ GDR عن السهم في مصر (CIB)</h2>
   <div class="big" id="premium">—</div>
   <p id="premiumNote">يُحسب: سعر الـ GDR × سعر الدولار ÷ سعر COMI في القاهرة. موجب = الـ GDR أغلى من السهم المحلي.</p>
+  <p id="gp1"><b class="up">▲ موجب (الـ GDR أغلى من السهم في القاهرة):</b> طلب أجنبي أقوى في لندن، وغالباً إيجابي لسهم COMI ولمؤشر EGX30 لأن وزن CIB كبير فيه.</p>
+  <p id="gp2"><b class="dn">▼ سالب (الـ GDR أرخص من السهم في القاهرة):</b> ضغط بيع أو حذر من الأجانب، وغالباً سلبي لسهم COMI وللمؤشر.</p>
+  <p>💡 الأهم اتجاه الفرق وتغيّره من يوم لتاني، مش رقم يوم واحد. ولو الدولار اتحرك بحدة أو السوقين في توقيتين مختلفين، الفرق بيتأثر بالعملة والتوقيت مش بالطلب بس.</p>
 </section>
 
 <h3>المؤشر الرئيسي والعوامل الأساسية</h3>
@@ -101,7 +110,10 @@ h3{font-size:.95rem;margin:26px 0 10px;color:var(--mute);font-weight:500}
 <h3>عوامل ثانوية</h3>
 <div class="grid" id="second"></div>
 
-<p class="note">البيانات مجانية ومتأخرة نحو 15 دقيقة (Yahoo Finance وTradingView). للاطلاع فقط وليست توصية بالشراء أو البيع.</p>
+<h3>دليل القراءة: إمتى يكون كل مؤشر إيجابي أو سلبي للسوق المصري؟</h3>
+<div class="grid" id="guide"></div>
+
+<p class="note">البيانات مجانية ومتأخرة نحو 15 دقيقة (Yahoo Finance وTradingView). للاطلاع فقط وليست توصية بالشراء أو البيع. الإرشادات قواعد عامة للمتابعة وليست مضمونة، والسوق المصري بيتأثر كمان بعوامل محلية.</p>
 <div class="foot">© افهم السوق · Magdy Mohmd · <a href="https://t.me/ellypham_yeksab" target="_blank" rel="noopener">قناة المتابعة على تليجرام</a></div>
 </div>
 
@@ -112,17 +124,17 @@ const MAIN = [
   {s:"^CASE30", tv:"EGX:EGX30", inv:"indices/egx30-chart", n:"EGX30 المؤشر الرئيسي", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
   {s:"^DJI", tv:"DJ:DJI", inv:"indices/us-30-chart", n:"داو جونز", tz:"America/New_York", o:570, c:960, days:[1,2,3,4,5]},
   {s:"YM=F", tv:"CBOT_MINI:YM1!", inv:"indices/us-30-futures-chart", n:"عقود الداو الآجلة", fut:true},
-  {s:"CBKD.IL", tv:"LSE:CBKD", q:"Commercial International Bank GDR", n:"GDR البنك التجاري الدولي (لندن)", tz:"Europe/London", o:480, c:990, days:[1,2,3,4,5]},
+  {s:"CBKD.IL", tv:"LSIN:CBKD", only:"tv", n:"GDR البنك التجاري الدولي (لندن)", tz:"Europe/London", o:480, c:990, days:[1,2,3,4,5]},
   {s:"ORAS.AD", tv:"ADX:ORAS", inv:"equities/orascom-construction-plc-chart", n:"أوراسكوم للإنشاءات (الإمارات ADX)", tz:"Asia/Dubai", o:600, c:900, days:[1,2,3,4,5]},
   {s:"COMI.CA", tv:"EGX:COMI", inv:"equities/com-intl-bk-chart", n:"سهم CIB في مصر", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
 ];
 const SECOND = [
   {s:"EGP=X", tv:"FX_IDC:USDEGP", inv:"currencies/usd-egp-chart", n:"دولار / جنيه", fut:true, dec:2},
-  {s:"GC=F", tv:"COMEX:GC1!", inv:"commodities/gold-chart", n:"الذهب (أونصة)", fut:true},
-  {s:"BZ=F", tv:"ICEEUR:BRN1!", inv:"commodities/brent-oil-chart", n:"خام برنت", fut:true},
+  {s:"GC=F", tv:"COMEX:GC1!", inv:"commodities/gold-streaming-chart", n:"الذهب (أونصة)", fut:true},
+  {s:"BZ=F", tv:"ICEEUR:BRN1!", inv:"commodities/brent-oil-streaming-chart", n:"خام برنت", fut:true},
 ];
 let SITE="inv";try{SITE=localStorage.getItem("chartSite")||"inv"}catch(_){}
-const chartUrl=m=>SITE==="tv"?"https://www.tradingview.com/chart/?symbol="+encodeURIComponent(m.tv):(m.inv?"https://www.investing.com/"+m.inv:"https://www.investing.com/search/?q="+encodeURIComponent(m.q||m.s));
+const chartUrl=m=>(SITE==="tv"||m.only==="tv")?"https://www.tradingview.com/chart/?symbol="+encodeURIComponent(m.tv):(m.inv?"https://www.investing.com/"+m.inv:"https://www.investing.com/search/?q="+encodeURIComponent(m.q||m.s));
 const fmt=(v,d=2)=>v==null?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let DATA={},LAST={},FIRST=true;
@@ -156,15 +168,44 @@ function card(m,main,i){
   ${spark(d.spark,ch>=0)}
   <div class="meta">${st}<span class="${old?"dn":""}">${old?"بيانات قديمة · ":""}آخر سعر ${t}</span></div><div class="go">فتح الشارت ↗</div></a>`;
 }
+
+const GUIDE=[
+ {k:"YM=F",t:"داو جونز وعقوده الآجلة",
+  pos:"الداو وعقوده في ارتفاع واضح قبل أو أثناء الجلسة، فمزاج الأسواق العالمية إيجابي وشهية المخاطرة أعلى، وده غالباً بيدعم افتتاحاً أفضل للسوق المصري.",
+  neg:"الداو وعقوده في هبوط حاد (مثلاً أكتر من 1%)، فالحذر بيزيد والأجانب ممكن يقللوا مراكزهم في الأسواق الناشئة، وده غالباً ضغط على الافتتاح.",
+  tip:"الارتباط مش دايم: السوق المصري كتير بيتحرك بعوامل محلية (الدولار والفائدة والسيولة). الداو بيدّيك خلفية المزاج، مش توقيت الدخول."},
+ {k:"CBKD.IL",t:"GDR التجاري الدولي في لندن",
+  pos:"الـ GDR بيرتفع بعد إغلاق القاهرة، وده إشارة مبكرة لاحتمال افتتاح أقوى لسهم COMI تاني يوم.",
+  neg:"الـ GDR بيهبط بعد الإغلاق، وده إشارة مبكرة لضغط محتمل على COMI عند الافتتاح.",
+  tip:"الـ GDR مسعّر بالدولار، فحركته بتتأثر بالدولار/جنيه كمان. قارنه بحركة الدولار قبل ما تحكم."},
+ {k:"ORAS.AD",t:"أوراسكوم للإنشاءات (أبوظبي)",
+  pos:"السهم بيرتفع في أبوظبي، وهو مدرج كمان في البورصة المصرية، فده بيدعم النظرة الإيجابية للسهم ولقطاع المقاولات والتشييد في القاهرة.",
+  neg:"السهم بيهبط في أبوظبي، وده ممكن يضغط على نفس السهم والقطاع في القاهرة.",
+  tip:"السوقين بيشتغلوا في ساعات متقاربة، فاستخدمه للمقارنة والتأكيد. قارن نسب التغير مش الأسعار لأن العملتين مختلفتين (درهم وجنيه)."}
+];
+const SL={pos:"صاعد",neg:"هابط",flat:"مستقر"};
+function state(k){const d=DATA[k];if(!d||d.error||d.prev==null)return null;const pc=(d.price/d.prev-1)*100;return pc>0.3?"pos":pc<-0.3?"neg":"flat"}
+function guide(){
+  document.getElementById("guide").innerHTML=GUIDE.map(g=>{const st=state(g.k);
+    return `<div class="gd"><div class="top"><span class="name">${g.t}</span><span class="chip ${st||""}">الحركة الحالية: ${st?SL[st]:"غير متاحة"}</span></div>
+    <p class="${st==="pos"?"hl":""}"><b class="up">▲ إيجابي للسوق المصري لما:</b> ${g.pos}</p>
+    <p class="${st==="neg"?"hl":""}"><b class="dn">▼ سلبي لما:</b> ${g.neg}</p>
+    <p class="tip">💡 ${g.tip}</p></div>`}).join("");
+}
+function hlPrem(p){
+  document.getElementById("gp1").classList.toggle("hl",p!=null&&p>=0.5);
+  document.getElementById("gp2").classList.toggle("hl",p!=null&&p<=-0.5);
+}
 function premium(){
   const g=DATA["CBKD.IL"],c=DATA["COMI.CA"],fx=DATA["EGP=X"];
   const el=document.getElementById("premium"),note=document.getElementById("premiumNote");
   const bad=x=>!x||x.error||(Date.now()/1000-x.time)>3*86400;
-  el.textContent="—";el.className="big flat";
+  el.textContent="—";el.className="big flat";hlPrem(null);
   if(bad(g)||bad(c)||bad(fx)){note.textContent="الفرق مخفي لأن أحد الأسعار الثلاثة (GDR أو COMI أو الدولار) غير متاح أو قديم.";return}
   if(g.currency!=="USD"){note.textContent="عملة الـ GDR ("+g.currency+") ليست دولار، المعادلة تحتاج تعديل.";return}
   const gp=g.price*fx.price,p=(gp/c.price-1)*100;
   el.textContent=(p>0?"+":"")+fmt(p)+"%";el.className="big "+(p>0?"up":p<0?"dn":"flat");
+  hlPrem(p);
   note.textContent="GDR بالجنيه: "+fmt(gp)+" ÷ COMI: "+fmt(c.price)+". موجب = الـ GDR أغلى من السهم المحلي.";
 }
 function ticker(){
@@ -183,7 +224,7 @@ function countUp(){
 function render(){
   document.getElementById("main").innerHTML=MAIN.map((m,i)=>card(m,true,i)).join("");
   document.getElementById("second").innerHTML=SECOND.map((m,i)=>card(m,false,i+MAIN.length)).join("");
-  premium();ticker();
+  premium();guide();ticker();
   if(FIRST) countUp();
   Object.keys(DATA).forEach(k=>{if(DATA[k]&&!DATA[k].error)LAST[k]=DATA[k].price});
   FIRST=false;
