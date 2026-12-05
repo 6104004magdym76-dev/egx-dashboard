@@ -48,6 +48,8 @@ a.card:hover .go{opacity:1}
 .ov.pos{border-inline-start-color:var(--up)}.ov.neg{border-inline-start-color:var(--dn)}
 .ov b.big2{font-size:1.5rem;margin-inline-end:10px}
 .ov small{display:block;color:var(--mute);margin-top:6px;font-size:.78rem}
+.vb{white-space:nowrap}
+.vd .top{flex-wrap:wrap;gap:8px}
 .vd p{margin:8px 0 0;font-size:.85rem}
 .vd .why{color:var(--ink)}.vd .mean{color:var(--mute)}
 .hl{background:rgba(201,162,75,.16);border-radius:4px;padding:4px 8px;color:var(--ink)!important}
@@ -187,34 +189,40 @@ const sg=v=>(v>0?"+":v<0?"−":"")+fmt(Math.abs(v))+"%";
 const pick=(s,a)=>a[s<0?0:s>0?2:1];
 function pctOf(k){const d=DATA[k];if(!d||d.error||!d.prev||(Date.now()/1000-d.time)>3*86400)return null;return(d.price/d.prev-1)*100}
 function lastSess(k){const m=MAIN.find(x=>x.s===k);return m&&isOpen(m)===false?" (بناءً على آخر جلسة)":""}
+function cibVerdict(g,fx){
+  const gE=((1+g/100)*(1+(fx||0)/100)-1)*100, dir=sgn(gE,.5), lv=PREM==null?null:sgn(PREM,1);
+  const sign=x=>x>0?1:x<0?-1:0;
+  let s,cav=false,mean;
+  if(dir===0){ s=lv==null?0:sign(lv); mean="اتجاه الـ GDR محايد، فالحكم من مستوى الفرق عن COMI فقط."; if(lv==null)mean="اتجاه الـ GDR محايد والفرق عن COMI غير متاح."; }
+  else if(lv==null||lv===0){ s=dir; mean=pick(dir,["إشارة مبكرة لضغط محتمل على COMI عند الافتتاح.","","إشارة مبكرة لدعم محتمل لـ COMI عند الافتتاح."]); if(lv===0)mean+=" والفرق عن COMI صغير فلا يغيّر الحكم."; }
+  else if(sign(dir)===sign(lv)){ s=sign(dir)*2; mean=dir>0?"الاتجاه والفرق متوافقان: طلب أجنبي واضح على CIB، وده داعم لـ COMI وللمؤشر.":"الاتجاه والفرق متوافقان: ضغط واضح على CIB، وده ضاغط على COMI وعلى المؤشر."; }
+  else { s=sign(dir); cav=true; mean=dir>0?"الـ GDR صاعد لكنه لسه أرخص من السهم المحلي، فالإشارة إيجابية لكن غير مؤكدة بالكامل.":"الـ GDR هابط رغم إنه لسه أغلى من السهم المحلي، فالإشارة سلبية لكن غير مؤكدة بالكامل."; }
+  const why="الـ GDR "+sg(g)+" بالدولار ("+sg(gE)+" بالجنيه)"+(PREM!=null?"، وفرقه عن COMI "+sg(PREM):"، والفرق عن COMI غير متاح")+lastSess("CBKD.IL");
+  return {k:"cib",t:"التجاري الدولي CIB: GDR لندن وفرقه عن COMI",s,cav,why,mean};
+}
 function verdicts(){
   const V=[];
-  if(PREM!=null){const s=sgn(PREM,1);
-    V.push({t:"فرق سعر GDR عن سهم COMI",s,why:"الـ GDR "+(PREM>=0?"أغلى":"أرخص")+" من السهم المحلي بنسبة "+fmt(Math.abs(PREM))+"%",
-      mean:pick(s,["ضغط بيع أو حذر أجنبي على CIB، وده ضاغط على COMI وعلى المؤشر.","الفرق صغير، فمفيش إشارة واضحة من التسعير.","طلب أجنبي أقوى على CIB في لندن، وده داعم لـ COMI وللمؤشر."])});}
+  const g=pctOf("CBKD.IL"),fx=pctOf("EGP=X");
+  if(g!=null) V.push(cibVerdict(g,fx));
   const dj=pctOf("^DJI"),ym=pctOf("YM=F"),ar=[dj,ym].filter(x=>x!=null);
   if(ar.length){const avg=ar.reduce((a,b)=>a+b,0)/ar.length,s=sgn(avg,.5);
-    V.push({t:"داو جونز وعقوده الآجلة",s,why:"الداو "+(dj==null?"—":sg(dj))+" والعقود الآجلة "+(ym==null?"—":sg(ym))+lastSess("^DJI"),
+    V.push({k:"dow",t:"داو جونز وعقوده الآجلة",s,why:"الداو "+(dj==null?"—":sg(dj))+" والعقود الآجلة "+(ym==null?"—":sg(ym))+lastSess("^DJI"),
       mean:pick(s,["مزاج عالمي حذر، وممكن يضغط على افتتاح السوق المصري.","حركة محدودة، فالداو مش بيدّي اتجاه واضح.","مزاج عالمي إيجابي، وغالباً داعم لافتتاح السوق المصري."])});}
-  const g=pctOf("CBKD.IL"),fx=pctOf("EGP=X");
-  if(g!=null){const gE=((1+g/100)*(1+(fx||0)/100)-1)*100,s=sgn(gE,.5);
-    V.push({t:"GDR التجاري الدولي في لندن",s,why:"الـ GDR "+sg(g)+" بالدولار"+(fx!=null?" ("+sg(gE)+" بالجنيه بعد حركة الدولار)":"")+lastSess("CBKD.IL"),
-      mean:pick(s,["إشارة مبكرة لضغط محتمل على COMI عند الافتتاح.","حركة محدودة، فمفيش إشارة واضحة لـ COMI.","إشارة مبكرة لدعم محتمل لـ COMI عند الافتتاح."])});}
   const o=pctOf("ORAS.AD");
   if(o!=null){const s=sgn(o,.5);
-    V.push({t:"أوراسكوم للإنشاءات (أبوظبي)",s,why:"السهم "+sg(o)+" في أبوظبي"+lastSess("ORAS.AD"),
+    V.push({k:"oras",t:"أوراسكوم للإنشاءات (أبوظبي)",s,why:"السهم "+sg(o)+" في أبوظبي"+lastSess("ORAS.AD"),
       mean:pick(s,["ضاغط على السهم وعلى قطاع المقاولات والتشييد في القاهرة.","حركة محدودة، فمفيش إشارة واضحة للقطاع.","داعم للسهم ولقطاع المقاولات والتشييد في القاهرة."])});}
   return V;
 }
 function guide(){
   const V=verdicts();
-  const pv=V.find(v=>v.t.startsWith("فرق"));
-  document.getElementById("gpv").innerHTML=pv?`<b>القراءة الحالية:</b> <span class="vb ${VL[pv.s][0]}">${VL[pv.s][2]} ${VL[pv.s][1]}</span> ${pv.mean}`:"";
+  const pv=V.find(v=>v.k==="cib");
+  document.getElementById("gpv").innerHTML=pv?`<b>القراءة الحالية لـ CIB:</b> <span class="vb ${VL[pv.s][0]}">${VL[pv.s][2]} ${VL[pv.s][1]}${pv.cav?" مع تحفظ":""}</span> ${pv.mean}`:"";
   const tot=V.reduce((a,v)=>a+v.s,0),pos=V.filter(v=>v.s>0).length,neg=V.filter(v=>v.s<0).length,fl=V.length-pos-neg;
   const lab=!V.length?["flat","غير متاح"]:tot>=2?["pos","ميل إيجابي"]:tot<=-2?["neg","ميل سلبي"]:["flat","متوازن / مختلط"];
   document.getElementById("ov").innerHTML=`<div class="ov ${lab[0]}"><b class="big2 ${lab[0]==="pos"?"up":lab[0]==="neg"?"dn":"flat"}">${lab[1]}</b> <span>${pos} إيجابي · ${neg} سلبي · ${fl} محايد من أصل ${V.length} مؤشرات</span>
-    <small>قراءة آلية بقواعد ثابتة: الفرق ±1% والباقي ±0.5% للتصنيف، والضعف يعني حركة قوية. الأوزان متساوية، وهي ملخص للأرقام الحالية وليست توصية ولا توقعاً.</small></div>`;
-  document.getElementById("guide").innerHTML=V.map(v=>`<div class="gd vd"><div class="top"><span class="name">${v.t}</span><span class="vb ${VL[v.s][0]}">${VL[v.s][2]} ${VL[v.s][1]}</span></div>
+    <small>قراءة آلية بقواعد ثابتة: حدود التصنيف ±0.5% (والضعف = حركة قوية). في CIB اتجاه الـ GDR هو الأساس وفرقه عن COMI بيأكده أو بيخلي الحكم "مع تحفظ"، ويتحسب مرة واحدة. الأوزان متساوية، وهي ملخص للأرقام الحالية وليست توصية ولا توقعاً.</small></div>`;
+  document.getElementById("guide").innerHTML=V.map(v=>`<div class="gd vd"><div class="top"><span class="name">${v.t}</span><span class="vb ${VL[v.s][0]}">${VL[v.s][2]} ${VL[v.s][1]}${v.cav?" مع تحفظ":""}</span></div>
     <p class="why">${v.why}</p><p class="mean">${v.mean}</p></div>`).join("");
 }
 function premium(){
