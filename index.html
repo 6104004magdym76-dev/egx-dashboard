@@ -40,6 +40,16 @@ a.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .go{margin-top:8px;font-size:.75rem;color:var(--gold);font-weight:700;opacity:.75;transition:opacity .2s}
 a.card:hover .go{opacity:1}
 .cd{color:var(--mute)}
+.vb{display:inline-block;font-weight:700;border-radius:999px;padding:2px 12px;font-size:.85rem;border:1px solid var(--line)}
+.vb.pos{color:var(--up);border-color:var(--up);background:rgba(53,194,140,.12)}
+.vb.neg{color:var(--dn);border-color:var(--dn);background:rgba(255,107,94,.12)}
+.vb.flat{color:var(--mute)}
+.ov{background:var(--card);border:1px solid var(--line);border-inline-start:6px solid var(--flat);border-radius:4px;padding:14px 18px;margin-bottom:12px}
+.ov.pos{border-inline-start-color:var(--up)}.ov.neg{border-inline-start-color:var(--dn)}
+.ov b.big2{font-size:1.5rem;margin-inline-end:10px}
+.ov small{display:block;color:var(--mute);margin-top:6px;font-size:.78rem}
+.vd p{margin:8px 0 0;font-size:.85rem}
+.vd .why{color:var(--ink)}.vd .mean{color:var(--mute)}
 .hl{background:rgba(201,162,75,.16);border-radius:4px;padding:4px 8px;color:var(--ink)!important}
 .gd{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px 16px}
 .gd p{margin:8px 0 0;font-size:.82rem;color:var(--mute);line-height:1.7}
@@ -100,18 +110,18 @@ h3{font-size:.95rem;margin:26px 0 10px;color:var(--mute);font-weight:500}
   <h2>فرق سعر الـ GDR عن السهم في مصر (CIB)</h2>
   <div class="big" id="premium">—</div>
   <p id="premiumNote">يُحسب: سعر الـ GDR × سعر الدولار ÷ سعر COMI في القاهرة. موجب = الـ GDR أغلى من السهم المحلي.</p>
-  <p id="gp1"><b class="up">▲ موجب (الـ GDR أغلى من السهم في القاهرة):</b> طلب أجنبي أقوى في لندن، وغالباً إيجابي لسهم COMI ولمؤشر EGX30 لأن وزن CIB كبير فيه.</p>
-  <p id="gp2"><b class="dn">▼ سالب (الـ GDR أرخص من السهم في القاهرة):</b> ضغط بيع أو حذر من الأجانب، وغالباً سلبي لسهم COMI وللمؤشر.</p>
-  <p>💡 الأهم اتجاه الفرق وتغيّره من يوم لتاني، مش رقم يوم واحد. ولو الدولار اتحرك بحدة أو السوقين في توقيتين مختلفين، الفرق بيتأثر بالعملة والتوقيت مش بالطلب بس.</p>
+  <p id="gpv"></p>
+  <p>💡 الفرق بيتأثر بحركة الدولار وفرق التوقيت بين لندن والقاهرة، فاقرأه كاتجاه مش كرقم يوم واحد.</p>
 </section>
+
+<h3>التحليل الآلي: الاتجاه الحالي للسوق المصري حسب الأرقام</h3>
+<div id="ov"></div>
+<div class="grid" id="guide"></div>
 
 <h3>المؤشر الرئيسي والعوامل الأساسية</h3>
 <div class="grid" id="main"></div>
 <h3>عوامل ثانوية</h3>
 <div class="grid" id="second"></div>
-
-<h3>دليل القراءة: إمتى يكون كل مؤشر إيجابي أو سلبي للسوق المصري؟</h3>
-<div class="grid" id="guide"></div>
 
 <p class="note">البيانات مجانية ومتأخرة نحو 15 دقيقة (Yahoo Finance وTradingView). للاطلاع فقط وليست توصية بالشراء أو البيع. الإرشادات قواعد عامة للمتابعة وليست مضمونة، والسوق المصري بيتأثر كمان بعوامل محلية.</p>
 <div class="foot">© افهم السوق · Magdy Mohmd · <a href="https://t.me/ellypham_yeksab" target="_blank" rel="noopener">قناة المتابعة على تليجرام</a></div>
@@ -169,43 +179,54 @@ function card(m,main,i){
   <div class="meta">${st}<span class="${old?"dn":""}">${old?"بيانات قديمة · ":""}آخر سعر ${t}</span></div><div class="go">فتح الشارت ↗</div></a>`;
 }
 
-const GUIDE=[
- {k:"YM=F",t:"داو جونز وعقوده الآجلة",
-  pos:"الداو وعقوده في ارتفاع واضح قبل أو أثناء الجلسة، فمزاج الأسواق العالمية إيجابي وشهية المخاطرة أعلى، وده غالباً بيدعم افتتاحاً أفضل للسوق المصري.",
-  neg:"الداو وعقوده في هبوط حاد (مثلاً أكتر من 1%)، فالحذر بيزيد والأجانب ممكن يقللوا مراكزهم في الأسواق الناشئة، وده غالباً ضغط على الافتتاح.",
-  tip:"الارتباط مش دايم: السوق المصري كتير بيتحرك بعوامل محلية (الدولار والفائدة والسيولة). الداو بيدّيك خلفية المزاج، مش توقيت الدخول."},
- {k:"CBKD.IL",t:"GDR التجاري الدولي في لندن",
-  pos:"الـ GDR بيرتفع بعد إغلاق القاهرة، وده إشارة مبكرة لاحتمال افتتاح أقوى لسهم COMI تاني يوم.",
-  neg:"الـ GDR بيهبط بعد الإغلاق، وده إشارة مبكرة لضغط محتمل على COMI عند الافتتاح.",
-  tip:"الـ GDR مسعّر بالدولار، فحركته بتتأثر بالدولار/جنيه كمان. قارنه بحركة الدولار قبل ما تحكم."},
- {k:"ORAS.AD",t:"أوراسكوم للإنشاءات (أبوظبي)",
-  pos:"السهم بيرتفع في أبوظبي، وهو مدرج كمان في البورصة المصرية، فده بيدعم النظرة الإيجابية للسهم ولقطاع المقاولات والتشييد في القاهرة.",
-  neg:"السهم بيهبط في أبوظبي، وده ممكن يضغط على نفس السهم والقطاع في القاهرة.",
-  tip:"السوقين بيشتغلوا في ساعات متقاربة، فاستخدمه للمقارنة والتأكيد. قارن نسب التغير مش الأسعار لأن العملتين مختلفتين (درهم وجنيه)."}
-];
-const SL={pos:"صاعد",neg:"هابط",flat:"مستقر"};
-function state(k){const d=DATA[k];if(!d||d.error||d.prev==null)return null;const pc=(d.price/d.prev-1)*100;return pc>0.3?"pos":pc<-0.3?"neg":"flat"}
-function guide(){
-  document.getElementById("guide").innerHTML=GUIDE.map(g=>{const st=state(g.k);
-    return `<div class="gd"><div class="top"><span class="name">${g.t}</span><span class="chip ${st||""}">الحركة الحالية: ${st?SL[st]:"غير متاحة"}</span></div>
-    <p class="${st==="pos"?"hl":""}"><b class="up">▲ إيجابي للسوق المصري لما:</b> ${g.pos}</p>
-    <p class="${st==="neg"?"hl":""}"><b class="dn">▼ سلبي لما:</b> ${g.neg}</p>
-    <p class="tip">💡 ${g.tip}</p></div>`}).join("");
+
+let PREM=null;
+const sgn=(p,t)=>p==null?null:(p>=2*t?2:p>=t?1:p<=-2*t?-2:p<=-t?-1:0);
+const VL={"2":["pos","إيجابي قوي","▲▲"],"1":["pos","إيجابي","▲"],"0":["flat","محايد","●"],"-1":["neg","سلبي","▼"],"-2":["neg","سلبي قوي","▼▼"]};
+const sg=v=>(v>0?"+":v<0?"−":"")+fmt(Math.abs(v))+"%";
+const pick=(s,a)=>a[s<0?0:s>0?2:1];
+function pctOf(k){const d=DATA[k];if(!d||d.error||!d.prev||(Date.now()/1000-d.time)>3*86400)return null;return(d.price/d.prev-1)*100}
+function lastSess(k){const m=MAIN.find(x=>x.s===k);return m&&isOpen(m)===false?" (بناءً على آخر جلسة)":""}
+function verdicts(){
+  const V=[];
+  if(PREM!=null){const s=sgn(PREM,1);
+    V.push({t:"فرق سعر GDR عن سهم COMI",s,why:"الـ GDR "+(PREM>=0?"أغلى":"أرخص")+" من السهم المحلي بنسبة "+fmt(Math.abs(PREM))+"%",
+      mean:pick(s,["ضغط بيع أو حذر أجنبي على CIB، وده ضاغط على COMI وعلى المؤشر.","الفرق صغير، فمفيش إشارة واضحة من التسعير.","طلب أجنبي أقوى على CIB في لندن، وده داعم لـ COMI وللمؤشر."])});}
+  const dj=pctOf("^DJI"),ym=pctOf("YM=F"),ar=[dj,ym].filter(x=>x!=null);
+  if(ar.length){const avg=ar.reduce((a,b)=>a+b,0)/ar.length,s=sgn(avg,.5);
+    V.push({t:"داو جونز وعقوده الآجلة",s,why:"الداو "+(dj==null?"—":sg(dj))+" والعقود الآجلة "+(ym==null?"—":sg(ym))+lastSess("^DJI"),
+      mean:pick(s,["مزاج عالمي حذر، وممكن يضغط على افتتاح السوق المصري.","حركة محدودة، فالداو مش بيدّي اتجاه واضح.","مزاج عالمي إيجابي، وغالباً داعم لافتتاح السوق المصري."])});}
+  const g=pctOf("CBKD.IL"),fx=pctOf("EGP=X");
+  if(g!=null){const gE=((1+g/100)*(1+(fx||0)/100)-1)*100,s=sgn(gE,.5);
+    V.push({t:"GDR التجاري الدولي في لندن",s,why:"الـ GDR "+sg(g)+" بالدولار"+(fx!=null?" ("+sg(gE)+" بالجنيه بعد حركة الدولار)":"")+lastSess("CBKD.IL"),
+      mean:pick(s,["إشارة مبكرة لضغط محتمل على COMI عند الافتتاح.","حركة محدودة، فمفيش إشارة واضحة لـ COMI.","إشارة مبكرة لدعم محتمل لـ COMI عند الافتتاح."])});}
+  const o=pctOf("ORAS.AD");
+  if(o!=null){const s=sgn(o,.5);
+    V.push({t:"أوراسكوم للإنشاءات (أبوظبي)",s,why:"السهم "+sg(o)+" في أبوظبي"+lastSess("ORAS.AD"),
+      mean:pick(s,["ضاغط على السهم وعلى قطاع المقاولات والتشييد في القاهرة.","حركة محدودة، فمفيش إشارة واضحة للقطاع.","داعم للسهم ولقطاع المقاولات والتشييد في القاهرة."])});}
+  return V;
 }
-function hlPrem(p){
-  document.getElementById("gp1").classList.toggle("hl",p!=null&&p>=0.5);
-  document.getElementById("gp2").classList.toggle("hl",p!=null&&p<=-0.5);
+function guide(){
+  const V=verdicts();
+  const pv=V.find(v=>v.t.startsWith("فرق"));
+  document.getElementById("gpv").innerHTML=pv?`<b>القراءة الحالية:</b> <span class="vb ${VL[pv.s][0]}">${VL[pv.s][2]} ${VL[pv.s][1]}</span> ${pv.mean}`:"";
+  const tot=V.reduce((a,v)=>a+v.s,0),pos=V.filter(v=>v.s>0).length,neg=V.filter(v=>v.s<0).length,fl=V.length-pos-neg;
+  const lab=!V.length?["flat","غير متاح"]:tot>=2?["pos","ميل إيجابي"]:tot<=-2?["neg","ميل سلبي"]:["flat","متوازن / مختلط"];
+  document.getElementById("ov").innerHTML=`<div class="ov ${lab[0]}"><b class="big2 ${lab[0]==="pos"?"up":lab[0]==="neg"?"dn":"flat"}">${lab[1]}</b> <span>${pos} إيجابي · ${neg} سلبي · ${fl} محايد من أصل ${V.length} مؤشرات</span>
+    <small>قراءة آلية بقواعد ثابتة: الفرق ±1% والباقي ±0.5% للتصنيف، والضعف يعني حركة قوية. الأوزان متساوية، وهي ملخص للأرقام الحالية وليست توصية ولا توقعاً.</small></div>`;
+  document.getElementById("guide").innerHTML=V.map(v=>`<div class="gd vd"><div class="top"><span class="name">${v.t}</span><span class="vb ${VL[v.s][0]}">${VL[v.s][2]} ${VL[v.s][1]}</span></div>
+    <p class="why">${v.why}</p><p class="mean">${v.mean}</p></div>`).join("");
 }
 function premium(){
   const g=DATA["CBKD.IL"],c=DATA["COMI.CA"],fx=DATA["EGP=X"];
   const el=document.getElementById("premium"),note=document.getElementById("premiumNote");
   const bad=x=>!x||x.error||(Date.now()/1000-x.time)>3*86400;
-  el.textContent="—";el.className="big flat";hlPrem(null);
+  el.textContent="—";el.className="big flat";PREM=null;
   if(bad(g)||bad(c)||bad(fx)){note.textContent="الفرق مخفي لأن أحد الأسعار الثلاثة (GDR أو COMI أو الدولار) غير متاح أو قديم.";return}
   if(g.currency!=="USD"){note.textContent="عملة الـ GDR ("+g.currency+") ليست دولار، المعادلة تحتاج تعديل.";return}
   const gp=g.price*fx.price,p=(gp/c.price-1)*100;
   el.textContent=(p>0?"+":"")+fmt(p)+"%";el.className="big "+(p>0?"up":p<0?"dn":"flat");
-  hlPrem(p);
+  PREM=p;
   note.textContent="GDR بالجنيه: "+fmt(gp)+" ÷ COMI: "+fmt(c.price)+". موجب = الـ GDR أغلى من السهم المحلي.";
 }
 function ticker(){
