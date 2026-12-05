@@ -35,6 +35,11 @@ header.brand{display:flex;justify-content:space-between;align-items:center;gap:1
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px 16px;transition:transform .2s,box-shadow .2s,border-color .2s}
 .card:hover{transform:translateY(-4px);box-shadow:0 8px 20px rgba(15,39,71,.15);border-color:var(--gold)}
+a.card{display:block;color:inherit;text-decoration:none;cursor:pointer}
+a.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.go{margin-top:8px;font-size:.75rem;color:var(--gold);font-weight:700;opacity:.75;transition:opacity .2s}
+a.card:hover .go{opacity:1}
+.cd{color:var(--mute)}
 .card.main{padding:18px}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .name{font-weight:500}.sym{color:var(--mute);font-size:.75rem;direction:ltr}
@@ -100,18 +105,19 @@ h3{font-size:.95rem;margin:26px 0 10px;color:var(--mute);font-weight:500}
 const WORKER_URL = "https://egx-proxy.6104004magdym76.workers.dev/";
 const REFRESH_MS = 60000;
 const MAIN = [
-  {s:"^CASE30", n:"EGX30 المؤشر الرئيسي", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
-  {s:"^DJI", n:"داو جونز", tz:"America/New_York", o:570, c:960, days:[1,2,3,4,5]},
-  {s:"YM=F", n:"عقود الداو الآجلة", fut:true},
-  {s:"CBKD.IL", n:"GDR البنك التجاري الدولي (لندن)", tz:"Europe/London", o:480, c:990, days:[1,2,3,4,5]},
-  {s:"ORAS.AD", n:"أوراسكوم للإنشاءات (الإمارات ADX)", tz:"Asia/Dubai", o:600, c:900, days:[1,2,3,4,5]},
-  {s:"COMI.CA", n:"سهم CIB في مصر", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
+  {s:"^CASE30", tv:"EGX:EGX30", n:"EGX30 المؤشر الرئيسي", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
+  {s:"^DJI", tv:"DJ:DJI", n:"داو جونز", tz:"America/New_York", o:570, c:960, days:[1,2,3,4,5]},
+  {s:"YM=F", tv:"CBOT_MINI:YM1!", n:"عقود الداو الآجلة", fut:true},
+  {s:"CBKD.IL", tv:"LSE:CBKD", n:"GDR البنك التجاري الدولي (لندن)", tz:"Europe/London", o:480, c:990, days:[1,2,3,4,5]},
+  {s:"ORAS.AD", tv:"ADX:ORAS", n:"أوراسكوم للإنشاءات (الإمارات ADX)", tz:"Asia/Dubai", o:600, c:900, days:[1,2,3,4,5]},
+  {s:"COMI.CA", tv:"EGX:COMI", n:"سهم CIB في مصر", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
 ];
 const SECOND = [
-  {s:"EGP=X", n:"دولار / جنيه", fut:true, dec:2},
-  {s:"GC=F", n:"الذهب (أونصة)", fut:true},
-  {s:"BZ=F", n:"خام برنت", fut:true},
+  {s:"EGP=X", tv:"FX_IDC:USDEGP", n:"دولار / جنيه", fut:true, dec:2},
+  {s:"GC=F", tv:"COMEX:GC1!", n:"الذهب (أونصة)", fut:true},
+  {s:"BZ=F", tv:"ICEEUR:BRN1!", n:"خام برنت", fut:true},
 ];
+const tvUrl=m=>"https://www.tradingview.com/chart/?symbol="+encodeURIComponent(m.tv);
 const fmt=(v,d=2)=>v==null?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let DATA={},LAST={},FIRST=true;
@@ -132,18 +138,18 @@ function spark(arr,up){
 }
 function card(m,main,i){
   const d=DATA[m.s], dec=m.dec??2, base=`card ${main?"main":""} ${FIRST?"enter":""}`, sty=`style="--i:${i}"`;
-  if(!d||d.error) return `<div class="${base}" ${sty}><div class="name">${m.n}</div><div class="sym">${m.s}</div><p class="err">تعذر جلب البيانات حالياً.</p>${d&&d.errs?`<p class="err" dir="ltr" style="font-size:.7rem">${d.errs.join(" | ")}</p>`:""}</div>`;
+  if(!d||d.error) return `<a class="${base}" ${sty} href="${tvUrl(m)}" target="_blank" rel="noopener" aria-label="افتح شارت ${m.n} على TradingView"><div class="name">${m.n}</div><div class="sym">${m.s}</div><p class="err">تعذر جلب البيانات حالياً.</p>${d&&d.errs?`<p class="err" dir="ltr" style="font-size:.7rem">${d.errs.join(" | ")}</p>`:""}</a>`;
   const hp=d.prev!=null&&d.prev!==0, ch=hp?d.price-d.prev:0, pc=hp?ch/d.prev*100:0, cls=ch>0?"up":ch<0?"dn":"flat";
   const o=isOpen(m);
   const st=o===null?`<span class="st open"><i class="dot"></i>شبه متواصل</span>`:`<span class="st ${o?"open":""}"><i class="dot"></i>${o?"السوق مفتوح":"السوق مغلق"}</span>`;
   const old=(Date.now()/1000-d.time)>3*86400;
   const t=new Date(d.time*1000).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"});
   const lp=LAST[m.s], fl=(lp!=null&&lp!==d.price)?(d.price>lp?"fu":"fd"):"";
-  return `<div class="${base}" ${sty}><div class="top"><span class="name">${m.n}</span><span class="sym">${m.s}${d.src?" · "+({tradingview:"TradingView",google:"Google",yahoo:"Yahoo"}[d.src]||d.src):""}</span></div>
+  return `<a class="${base}" ${sty} href="${tvUrl(m)}" target="_blank" rel="noopener" aria-label="افتح شارت ${m.n} على TradingView"><div class="top"><span class="name">${m.n}</span><span class="sym">${m.s}${d.src?" · "+({tradingview:"TradingView",google:"Google",yahoo:"Yahoo"}[d.src]||d.src):""}</span></div>
   <div class="price ${fl} ${FIRST?"cu":""}" data-v="${d.price}" data-d="${dec}">${fmt(d.price,dec)}</div>
   <div class="chg ${cls}">${hp?`${ch>0?"▲":ch<0?"▼":"■"} ${fmt(Math.abs(ch),dec)} (${fmt(Math.abs(pc))}%)`:"—"}</div>
   ${spark(d.spark,ch>=0)}
-  <div class="meta">${st}<span class="${old?"dn":""}">${old?"بيانات قديمة · ":""}آخر سعر ${t}</span></div></div>`;
+  <div class="meta">${st}<span class="${old?"dn":""}">${old?"بيانات قديمة · ":""}آخر سعر ${t}</span></div><div class="go">فتح الشارت على TradingView ↗</div></a>`;
 }
 function premium(){
   const g=DATA["CBKD.IL"],c=DATA["COMI.CA"],fx=DATA["EGP=X"];
@@ -177,6 +183,7 @@ function render(){
   Object.keys(DATA).forEach(k=>{if(DATA[k]&&!DATA[k].error)LAST[k]=DATA[k].price});
   FIRST=false;
   const W=document.getElementById("upd");W.textContent="آخر تحديث: "+new Date().toLocaleTimeString("ar-EG",{timeZone:"Africa/Cairo"})+" بتوقيت القاهرة (الأسعار متأخرة ~15 دقيقة)";
+  W.insertAdjacentHTML("beforeend",'<span class="cd" id="cd"></span>');
   if(!DATA._v) W.innerHTML+=' <b class="err">⚠️ الـ Worker على Cloudflare قديم ولم يتم تحديثه، الصق worker.js الجديد واضغط Deploy.</b>';
 }
 async function load(){
@@ -190,8 +197,12 @@ async function load(){
   }
   render();
 }
-document.getElementById("refresh").onclick=load;
-load();setInterval(load,REFRESH_MS);
+let NEXT=Date.now()+REFRESH_MS;
+async function cycle(){NEXT=Date.now()+REFRESH_MS;await load()}
+setInterval(cycle,REFRESH_MS);
+setInterval(()=>{const e=document.getElementById("cd");if(e)e.textContent=" · التحديث التالي خلال "+Math.max(0,Math.round((NEXT-Date.now())/1000))+" ث"},1000);
+document.getElementById("refresh").onclick=cycle;
+load();
 </script>
 </body>
 </html>
