@@ -148,6 +148,8 @@ const SECOND = [
 let SITE="inv";try{SITE=localStorage.getItem("chartSite")||"inv"}catch(_){}
 const chartUrl=m=>(SITE==="tv"||m.only==="tv")?"https://www.tradingview.com/chart/?symbol="+encodeURIComponent(m.tv):(m.inv?"https://www.investing.com/"+m.inv:"https://www.investing.com/search/?q="+encodeURIComponent(m.q||m.s));
 const fmt=(v,d=2)=>v==null?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+function fmtT(ts){const dt=new Date(ts*1000),day=x=>x.toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"});
+  return dt.toLocaleString("ar-EG",Object.assign({timeZone:"Africa/Cairo",hour:"2-digit",minute:"2-digit"},day(dt)===day(new Date())?{}:{weekday:"long"}))}
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let DATA={},LAST={},FIRST=true;
 
@@ -170,9 +172,10 @@ function card(m,main,i){
   if(!d||d.error) return `<a class="${base}" ${sty} href="${chartUrl(m)}" target="_blank" rel="noopener" aria-label="افتح شارت ${m.n}"><div class="name">${m.n}</div><div class="sym">${m.s}</div><p class="err">تعذر جلب البيانات حالياً.</p>${d&&d.errs?`<p class="err" dir="ltr" style="font-size:.7rem">${d.errs.join(" | ")}</p>`:""}</a>`;
   const hp=d.prev!=null&&d.prev!==0, ch=hp?d.price-d.prev:0, pc=hp?ch/d.prev*100:0, cls=ch>0?"up":ch<0?"dn":"flat";
   const o=isOpen(m);
-  const st=o===null?`<span class="st open"><i class="dot"></i>شبه متواصل</span>`:`<span class="st ${o?"open":""}"><i class="dot"></i>${o?"السوق مفتوح":"السوق مغلق"}</span>`;
+  const live=(Date.now()/1000-d.time)<=1800;
+  const st=o===null?(live?`<span class="st open"><i class="dot"></i>شبه متواصل</span>`:`<span class="st"><i class="dot"></i>متوقف · السوق مقفول</span>`):`<span class="st ${o?"open":""}"><i class="dot"></i>${o?"السوق مفتوح":"السوق مغلق"}</span>`;
   const old=(Date.now()/1000-d.time)>3*86400;
-  const t=new Date(d.time*1000).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"});
+  const t=fmtT(d.time);
   const lp=LAST[m.s], fl=(lp!=null&&lp!==d.price)?(d.price>lp?"fu":"fd"):"";
   return `<a class="${base}" ${sty} href="${chartUrl(m)}" target="_blank" rel="noopener" aria-label="افتح شارت ${m.n}"><div class="top"><span class="name">${m.n}</span><span class="sym">${m.s}${d.src?" · "+({tradingview:"TradingView",google:"Google",yahoo:"Yahoo"}[d.src]||d.src):""}</span></div>
   <div class="price ${fl} ${FIRST?"cu":""}" data-v="${d.price}" data-d="${dec}">${fmt(d.price,dec)}</div>
@@ -264,7 +267,7 @@ function render(){
 async function load(){
   const syms=[...MAIN,...SECOND].map(x=>x.s);
   try{
-    const r=await fetch(WORKER_URL+"?s="+encodeURIComponent(syms.join(",")));
+    const r=await fetch(WORKER_URL+"?s="+encodeURIComponent(syms.join(","))+"&_="+Date.now(),{cache:"no-store"});
     DATA=await r.json();
   }catch(e){
     document.getElementById("upd").innerHTML='<span class="err">تعذر الاتصال بالـ Worker.</span>';
