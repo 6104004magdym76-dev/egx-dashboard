@@ -116,6 +116,14 @@ h3{font-size:.95rem;margin:26px 0 10px;color:var(--mute);font-weight:500}
   <p>💡 الفرق بيتأثر بحركة الدولار وفرق التوقيت بين لندن والقاهرة، فاقرأه كاتجاه مش كرقم يوم واحد.</p>
 </section>
 
+<section class="gap" aria-live="polite">
+  <h2>فرق سعر أوراسكوم: أبوظبي (بالجنيه) عن القاهرة</h2>
+  <div class="big" id="premium2">—</div>
+  <p id="premiumNote2">يُحسب: سعر السهم في أبوظبي بالدرهم × (سعر الدولار ÷ 3.6725) ÷ سعر السهم في القاهرة. موجب = أبوظبي أغلى من القاهرة.</p>
+  <p id="opv"></p>
+  <p>💡 الدرهم مربوط بالدولار بسعر ثابت 3.6725، فبنستخدمه للتحويل. البورصتان بيتداولوا في ساعات متقاربة (تقاطعها تقريباً من 10 صباحاً لـ 1 ظهراً بتوقيت القاهرة)، لكن نقل السهم بين السوقين مش سهل، فالفرق ممكن يفضل موجود.</p>
+</section>
+
 <h3>التحليل الآلي: الاتجاه الحالي للسوق المصري حسب الأرقام</h3>
 <div id="ov"></div>
 <div class="grid" id="guide"></div>
@@ -138,6 +146,7 @@ const MAIN = [
   {s:"YM=F", tv:"CBOT_MINI:YM1!", inv:"indices/us-30-futures-chart", n:"عقود الداو الآجلة", fut:true},
   {s:"CBKD.IL", tv:"LSIN:CBKD", only:"tv", n:"GDR البنك التجاري الدولي (لندن)", tz:"Europe/London", o:480, c:990, days:[1,2,3,4,5]},
   {s:"ORAS.AD", tv:"ADX:ORAS", inv:"equities/orascom-construction-plc-chart", n:"أوراسكوم للإنشاءات (الإمارات ADX)", tz:"Asia/Dubai", o:600, c:900, days:[1,2,3,4,5]},
+  {s:"ORAS.CA", tv:"EGX:ORAS", only:"tv", n:"أوراسكوم للإنشاءات (القاهرة)", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
   {s:"COMI.CA", tv:"EGX:COMI", inv:"equities/com-intl-bk-chart", n:"سهم CIB في مصر", tz:"Africa/Cairo", o:600, c:870, days:[0,1,2,3,4]},
 ];
 const SECOND = [
@@ -203,6 +212,29 @@ function cibVerdict(g,fx){
   const why="الـ GDR "+sg(g)+" بالدولار ("+sg(gE)+" بالجنيه)"+(PREM!=null?"، وفرقه عن COMI "+sg(PREM):"، والفرق عن COMI غير متاح")+lastSess("CBKD.IL");
   return {k:"cib",t:"التجاري الدولي CIB: GDR لندن وفرقه عن COMI",s,cav,why,mean};
 }
+
+let PREM2=null;const AED_PER_USD=3.6725;
+function premium2(){
+  const a=DATA["ORAS.AD"],c=DATA["ORAS.CA"],fx=DATA["EGP=X"];
+  const el=document.getElementById("premium2"),note=document.getElementById("premiumNote2");
+  const bad=x=>!x||x.error||(Date.now()/1000-x.time)>3*86400;
+  el.textContent="—";el.className="big flat";PREM2=null;
+  if(bad(a)||bad(c)||bad(fx)){note.textContent="الفرق مخفي لأن أحد الأسعار الثلاثة (أبوظبي أو القاهرة أو الدولار) غير متاح أو قديم.";return}
+  if(a.currency&&a.currency!=="AED"){note.textContent="عملة السهم في أبوظبي ("+a.currency+") ليست درهم، المعادلة تحتاج تعديل.";return}
+  const rate=fx.price/AED_PER_USD,ae=a.price*rate,p=(ae/c.price-1)*100;
+  PREM2=p;el.textContent=(p>0?"+":"")+fmt(p)+"%";el.className="big "+(p>0?"up":p<0?"dn":"flat");
+  note.textContent="أبوظبي بالجنيه: "+fmt(ae)+" ("+fmt(a.price)+" درهم × "+fmt(rate)+") ÷ القاهرة: "+fmt(c.price)+". موجب = أبوظبي أغلى من القاهرة.";
+}
+function orasVerdict(o,fx){
+  const oE=((1+o/100)*(1+(fx||0)/100)-1)*100,dir=sgn(oE,.5),lv=PREM2==null?null:sgn(PREM2,1),sign=x=>x>0?1:x<0?-1:0;
+  let s,cav=false,mean;
+  if(dir===0){s=lv==null?0:sign(lv);mean="اتجاه السهم في أبوظبي محايد، فالحكم من الفرق عن القاهرة فقط."}
+  else if(lv==null||lv===0){s=dir;mean=dir>0?"داعم للسهم ولقطاع المقاولات والتشييد في القاهرة.":"ضاغط على السهم وعلى قطاع المقاولات والتشييد في القاهرة.";if(lv===0)mean+=" والفرق عن القاهرة صغير فلا يغيّر الحكم."}
+  else if(sign(dir)===sign(lv)){s=sign(dir)*2;mean=dir>0?"الاتجاه والفرق متوافقان: السهم صاعد في أبوظبي وأغلى منه في القاهرة، وده داعم للسهم في القاهرة.":"الاتجاه والفرق متوافقان: السهم هابط في أبوظبي وأرخص منه في القاهرة، وده ضاغط على السهم في القاهرة."}
+  else{s=sign(dir);cav=true;mean=dir>0?"السهم صاعد في أبوظبي لكنه لسه أرخص من القاهرة، فالإشارة إيجابية لكن غير مؤكدة بالكامل.":"السهم هابط في أبوظبي رغم إنه لسه أغلى من القاهرة، فالإشارة سلبية لكن غير مؤكدة بالكامل."}
+  const why="السهم "+sg(o)+" في أبوظبي ("+sg(oE)+" بالجنيه)"+(PREM2!=null?"، وفرقه عن القاهرة "+sg(PREM2):"، والفرق عن القاهرة غير متاح")+lastSess("ORAS.AD");
+  return{k:"oras",t:"أوراسكوم للإنشاءات: أبوظبي (بالجنيه) مقابل القاهرة",s,cav,why,mean};
+}
 function verdicts(){
   const V=[];
   const g=pctOf("CBKD.IL"),fx=pctOf("EGP=X");
@@ -212,9 +244,7 @@ function verdicts(){
     V.push({k:"dow",t:"داو جونز وعقوده الآجلة",s,why:"الداو "+(dj==null?"—":sg(dj))+" والعقود الآجلة "+(ym==null?"—":sg(ym))+lastSess("^DJI"),
       mean:pick(s,["مزاج عالمي حذر، وممكن يضغط على افتتاح السوق المصري.","حركة محدودة، فالداو مش بيدّي اتجاه واضح.","مزاج عالمي إيجابي، وغالباً داعم لافتتاح السوق المصري."])});}
   const o=pctOf("ORAS.AD");
-  if(o!=null){const s=sgn(o,.5);
-    V.push({k:"oras",t:"أوراسكوم للإنشاءات (أبوظبي)",s,why:"السهم "+sg(o)+" في أبوظبي"+lastSess("ORAS.AD"),
-      mean:pick(s,["ضاغط على السهم وعلى قطاع المقاولات والتشييد في القاهرة.","حركة محدودة، فمفيش إشارة واضحة للقطاع.","داعم للسهم ولقطاع المقاولات والتشييد في القاهرة."])});}
+  if(o!=null) V.push(orasVerdict(o,fx));
   return V;
 }
 function guide(){
@@ -223,8 +253,10 @@ function guide(){
   document.getElementById("gpv").innerHTML=pv?`<b>القراءة الحالية لـ CIB:</b> <span class="vb ${VL[pv.s][0]}">${VL[pv.s][2]} ${VL[pv.s][1]}${pv.cav?" مع تحفظ":""}</span> ${pv.mean}`:"";
   const tot=V.reduce((a,v)=>a+v.s,0),pos=V.filter(v=>v.s>0).length,neg=V.filter(v=>v.s<0).length,fl=V.length-pos-neg;
   const lab=!V.length?["flat","غير متاح"]:tot>=2?["pos","ميل إيجابي"]:tot<=-2?["neg","ميل سلبي"]:["flat","متوازن / مختلط"];
+  const ov=V.find(v=>v.k==="oras");
+  document.getElementById("opv").innerHTML=ov?`<b>القراءة الحالية لأوراسكوم:</b> <span class="vb ${VL[ov.s][0]}">${VL[ov.s][2]} ${VL[ov.s][1]}${ov.cav?" مع تحفظ":""}</span> ${ov.mean}`:"";
   document.getElementById("ov").innerHTML=`<div class="ov ${lab[0]}"><b class="big2 ${lab[0]==="pos"?"up":lab[0]==="neg"?"dn":"flat"}">${lab[1]}</b> <span>${pos} إيجابي · ${neg} سلبي · ${fl} محايد من أصل ${V.length} مؤشرات</span>
-    <small>قراءة آلية بقواعد ثابتة: حدود التصنيف ±0.5% (والضعف = حركة قوية). في CIB اتجاه الـ GDR هو الأساس وفرقه عن COMI بيأكده أو بيخلي الحكم "مع تحفظ"، ويتحسب مرة واحدة. الأوزان متساوية، وهي ملخص للأرقام الحالية وليست توصية ولا توقعاً.</small></div>`;
+    <small>قراءة آلية بقواعد ثابتة: حدود التصنيف ±0.5% (والضعف = حركة قوية). في CIB وأوراسكوم اتجاه السهم (الـ GDR أو أبوظبي) هو الأساس وفرقه عن القاهرة بيأكده أو بيخلي الحكم "مع تحفظ"، ويتحسب مرة واحدة. الأوزان متساوية، وهي ملخص للأرقام الحالية وليست توصية ولا توقعاً.</small></div>`;
   document.getElementById("guide").innerHTML=V.map(v=>`<div class="gd vd"><div class="top"><span class="name">${v.t}</span><span class="vb ${VL[v.s][0]}">${VL[v.s][2]} ${VL[v.s][1]}${v.cav?" مع تحفظ":""}</span></div>
     <p class="why">${v.why}</p><p class="mean">${v.mean}</p></div>`).join("");
 }
@@ -256,7 +288,7 @@ function countUp(){
 function render(){
   document.getElementById("main").innerHTML=MAIN.map((m,i)=>card(m,true,i)).join("");
   document.getElementById("second").innerHTML=SECOND.map((m,i)=>card(m,false,i+MAIN.length)).join("");
-  premium();guide();ticker();
+  premium();premium2();guide();ticker();
   if(FIRST) countUp();
   Object.keys(DATA).forEach(k=>{if(DATA[k]&&!DATA[k].error)LAST[k]=DATA[k].price});
   FIRST=false;
