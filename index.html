@@ -164,6 +164,7 @@ footer a{color:var(--gold);font-weight:700}
         <button type="button" id="install" hidden>ثبّت الموقع</button>
         <button type="button" id="share">مشاركة الموقع</button>
         <button type="button" id="img">حمّل صورة الملخص</button>
+        <button type="button" id="imgshare" hidden>شارك صورة الملخص</button>
         <button type="button" id="theme" aria-label="تبديل الوضع الليلي والنهاري">◐ الوضع الليلي / النهاري</button>
         <button type="button" id="refresh">تحديث الآن</button>
       </div>
@@ -458,7 +459,7 @@ if(IO)new IntersectionObserver(([e])=>$("stk").classList.toggle("show",!e.isInte
 const FF='"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif';
 const LRI=s=>"\u2066"+s+"\u2069";
 function rrect(x,px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()}
-async function makeImage(btn){
+async function makeImage(btn,share){
   const old=btn.textContent,say=(m,ms)=>{btn.textContent=m;if(ms)setTimeout(()=>btn.textContent=old,ms)};
   if(!LASTV||!LASTV.V.length){say("الأرقام لسه ما وصلتش",2000);return}
   say("جاري الإنشاء…");
@@ -513,14 +514,16 @@ async function makeImage(btn){
     const blob=await new Promise(r=>c.toBlob(r,"image/png"));
     if(!blob)throw new Error("blob");
     const name="afham-elsouq-"+new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"})+".png",file=new File([blob],name,{type:"image/png"});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){
+    if(share&&navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share({files:[file]});say(old);return}catch(e){if(e&&e.name==="AbortError"){say(old);return}}
     }
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);say("تم حفظ الصورة",2200);
   }catch(e){say("تعذر إنشاء الصورة",2400)}
 }
-$("img").onclick=e=>makeImage(e.currentTarget);
+$("img").onclick=e=>makeImage(e.currentTarget,false);
+$("imgshare").onclick=e=>makeImage(e.currentTarget,true);
+if(matchMedia("(pointer: coarse)").matches&&navigator.canShare)$("imgshare").hidden=false;
 $("refresh").onclick=cycle;
 startProg();load();
 </script>
