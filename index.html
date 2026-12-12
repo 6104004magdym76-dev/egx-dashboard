@@ -163,6 +163,7 @@ footer a{color:var(--gold);font-weight:700}
       <div class="mpop">
         <button type="button" id="install" hidden>ثبّت الموقع</button>
         <button type="button" id="share">مشاركة الموقع</button>
+        <button type="button" id="img">حمّل صورة الملخص</button>
         <button type="button" id="theme" aria-label="تبديل الوضع الليلي والنهاري">◐ الوضع الليلي / النهاري</button>
         <button type="button" id="refresh">تحديث الآن</button>
       </div>
@@ -224,7 +225,7 @@ function fmtT(ts){const dt=new Date(ts*1000),day=x=>x.toLocaleDateString("en-CA"
   return dt.toLocaleString("ar-EG",Object.assign({timeZone:"Africa/Cairo",hour:"2-digit",minute:"2-digit"},day(dt)===day(new Date())?{}:{weekday:"long"}))}
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let DATA={},LAST={},FIRST=true,LASTLOAD=0,GP={};
-let PREM=null,PREM2=null,PNOTE="",P2NOTE="",GAPROWS={};
+let PREM=null,PREM2=null,PNOTE="",P2NOTE="",GAPROWS={},LASTV=null;
 const AED_PER_USD=3.6725;
 
 function isOpen(m){
@@ -361,6 +362,7 @@ function guide(){
   const tot=V.reduce((a,v)=>a+v.s,0),pos=V.filter(v=>v.s>0).length,neg=V.filter(v=>v.s<0).length,fl=V.length-pos-neg;
   const lab=!V.length?["flat","غير متاح"]:tot>=2?["pos","ميل إيجابي"]:tot<=-2?["neg","ميل سلبي"]:["flat","متوازن / مختلط"];
   const cnt=pos+" إيجابي · "+neg+" سلبي · "+fl+" محايد";
+  LASTV={V,lab,cnt};
   $("ov").innerHTML=`<div class="hv ${lab[0]}"><div><span class="hv-k">الاتجاه الحالي للعوامل الخارجية</span><b class="hv-v">${lab[1]}</b><span class="hv-c">${cnt} من أصل ${V.length} مؤشرات</span></div>
     <div class="hv-chips">${V.map(v=>`<a class="chip2" href="#c-${v.k}"><span>${SHORT[v.k]}</span><span class="vb ${VL[v.s][0]}">${VL[v.s][2]} ${VL[v.s][1]}${v.cav?" مع تحفظ":""}</span></a>`).join("")}</div></div>
     <small>قراءة آلية بقواعد ثابتة: ±0.5% للحركة اليومية، و±2% لفروق الأسعار بين السوقين (أقل من 2% = تذبذب طبيعي ومحايد). الأوزان متساوية، وهي ملخص للأرقام الحالية وليست توصية ولا توقعاً.</small>
@@ -451,6 +453,74 @@ const IO="IntersectionObserver" in window;
 const rio=IO?new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");rio.unobserve(x.target)}}),{threshold:.06}):null;
 document.querySelectorAll(".rv").forEach(el=>rio?rio.observe(el):el.classList.add("in"));
 if(IO)new IntersectionObserver(([e])=>$("stk").classList.toggle("show",!e.isIntersecting&&e.boundingClientRect.top<0)).observe($("hero"));
+
+/* ===== صورة الملخص (بطاقة 1080×1350) ===== */
+const FF='"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif';
+const LRI=s=>"\u2066"+s+"\u2069";
+function rrect(x,px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()}
+async function makeImage(btn){
+  const old=btn.textContent,say=(m,ms)=>{btn.textContent=m;if(ms)setTimeout(()=>btn.textContent=old,ms)};
+  if(!LASTV||!LASTV.V.length){say("الأرقام لسه ما وصلتش",2000);return}
+  say("جاري الإنشاء…");
+  try{
+    try{await Promise.all(["400","500","700"].map(w=>document.fonts.load(w+' 30px "IBM Plex Sans Arabic"')))}catch(_){}
+    const W=1080,H=1350,L=56,R=1024,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+    const T=(s,px,py,o={})=>{x.font=(o.wt||400)+" "+(o.size||30)+"px "+FF;x.fillStyle=o.col||"#e8eef3";x.textAlign=o.al||"right";x.direction=o.dir||"rtl";x.fillText(s,px,py)};
+    const NAVY="#0f2747",GOLD="#c9a24b",MUTE="#9fb0c4",SOFT="#cfd9e6",UP="#35c28c",DN="#ff6b5e";
+    x.fillStyle=NAVY;x.fillRect(0,0,W,H);
+    x.strokeStyle=GOLD;x.lineWidth=8;rrect(x,24,24,W-48,H-48,44);x.stroke();
+    // الرأس
+    const logo=document.querySelector(".logo");
+    x.save();x.beginPath();x.arc(R-62,138,62,0,Math.PI*2);x.closePath();x.clip();try{x.drawImage(logo,R-124,76,124,124)}catch(_){}x.restore();
+    x.strokeStyle=GOLD;x.lineWidth=5;x.beginPath();x.arc(R-62,138,62,0,Math.PI*2);x.stroke();
+    T("افهم السوق",R-150,128,{size:62,wt:500,col:GOLD});
+    T("Magdy Mohmd · الي يفهم يكسب",R-150,180,{size:30,col:MUTE});
+    x.fillStyle="rgba(255,255,255,.14)";x.fillRect(L,236,R-L,2);
+    // العنوان والتاريخ
+    T("العوامل الخارجية قبل جلسة اليوم",R,300,{size:42,col:SOFT});
+    const when=new Date().toLocaleString("ar-EG",{timeZone:"Africa/Cairo",weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"});
+    T(when,R,345,{size:28,col:MUTE});
+    // الخلاصة
+    const {V,lab,cnt}=LASTV,vc=lab[0]==="pos"?UP:lab[0]==="neg"?DN:"#e8eef3";
+    T("الاتجاه الحالي",R,425,{size:28,col:MUTE});
+    T(lab[1],R,535,{size:112,wt:500,col:vc});
+    T(cnt,R,590,{size:32,col:SOFT});
+    // صفوف المؤشرات
+    const sub={
+      cib:()=>{const g=pctOf("CBKD.IL");return "GDR "+LRI(sg(g))+(PREM!=null?" · الفرق "+LRI(sg(PREM)):"")},
+      dow:()=>{const v=V.find(z=>z.k==="dow");return "متوسط الحركة "+LRI(sg(v.avg))},
+      oras:()=>{const o=pctOf("ORAS.AD");return "السهم "+LRI(sg(o))+(PREM2!=null?" · الفرق "+LRI(sg(PREM2)):"")}};
+    const nm={cib:"التجاري الدولي (لندن)",dow:"داو جونز وعقوده",oras:"أوراسكوم (أبوظبي)"};
+    V.forEach((v,i)=>{
+      const y=640+i*172,col=VL[v.s][0]==="pos"?UP:VL[v.s][0]==="neg"?DN:MUTE;
+      x.fillStyle="rgba(255,255,255,.07)";rrect(x,L,y,R-L,150,24);x.fill();
+      T(nm[v.k],R-30,y+62,{size:40});
+      T(sub[v.k](),R-30,y+112,{size:28,col:MUTE});
+      const bt=VL[v.s][2]+" "+VL[v.s][1]+(v.cav?" مع تحفظ":"");
+      x.font="500 30px "+FF;const tw=x.measureText(bt).width,bw=tw+48;
+      x.strokeStyle=col;x.lineWidth=3;rrect(x,L+30,y+48,bw,54,27);x.stroke();
+      T(bt,L+30+bw-24,y+86,{size:30,wt:500,col});
+    });
+    // المؤشر الرئيسي
+    const ix=DATA["^CASE30"];
+    if(ix&&!ix.error&&ix.prev){const p=(ix.price/ix.prev-1)*100,op=isOpen(META["^CASE30"]);
+      T("المؤشر الرئيسي EGX30 "+(op?"آخر سعر ":"أغلق عند ")+LRI(fmt(ix.price,0))+" ("+LRI(sg(p))+")",R,1190,{size:32,col:SOFT});}
+    // التذييل
+    x.fillStyle="rgba(255,255,255,.14)";x.fillRect(L,1222,R-L,2);
+    T("تابعنا على تليجرام",R,1268,{size:28,col:MUTE});
+    T("t.me/ellypham_yeksab",L,1268,{size:28,col:MUTE,al:"left",dir:"ltr"});
+    T("للاطلاع فقط وليست توصية بالشراء أو البيع · الأسعار متأخرة نحو 15 دقيقة",W/2,1310,{size:25,col:MUTE,al:"center"});
+    const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+    if(!blob)throw new Error("blob");
+    const name="afham-elsouq-"+new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"})+".png",file=new File([blob],name,{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file]});say(old);return}catch(e){if(e&&e.name==="AbortError"){say(old);return}}
+    }
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);say("تم حفظ الصورة",2200);
+  }catch(e){say("تعذر إنشاء الصورة",2400)}
+}
+$("img").onclick=e=>makeImage(e.currentTarget);
 $("refresh").onclick=cycle;
 startProg();load();
 </script>
